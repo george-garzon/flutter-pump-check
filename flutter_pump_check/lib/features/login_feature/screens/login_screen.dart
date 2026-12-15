@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pump_check/theme/app_dimensions.dart';
 import '../../../../../../theme/theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/auth/auth_provider.dart';
+import '../widgets/account_actions.dart';
 import 'package:flutter_pump_check/theme/text_sizes.dart';
 
 class LoginScreen extends ConsumerWidget {
@@ -20,14 +20,7 @@ class LoginScreen extends ConsumerWidget {
           height: context.dimensions.values.s54,
           child: ElevatedButton(
             onPressed: () async {
-              try {
-                await ref.read(authServiceProvider).signInWithGoogle();
-              } catch (e) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text('Login failed: $e')));
-              }
+              await showSignInOptions(context);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: colors.primary,

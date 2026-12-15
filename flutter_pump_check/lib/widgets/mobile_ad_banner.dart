@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:flutter_pump_check/services/tracking_consent.dart';
 
 class MobileAdBanner extends StatefulWidget {
   const MobileAdBanner({super.key});
@@ -37,7 +38,17 @@ class _MobileAdBannerState extends State<MobileAdBanner> {
   @override
   void initState() {
     super.initState();
-    _loadBanner();
+    if (TrackingConsent.adsReady.value) {
+      _loadBanner();
+    } else {
+      TrackingConsent.adsReady.addListener(_onAdsReady);
+    }
+  }
+
+  void _onAdsReady() {
+    if (!TrackingConsent.adsReady.value) return;
+    TrackingConsent.adsReady.removeListener(_onAdsReady);
+    if (mounted) _loadBanner();
   }
 
   void _loadBanner() {
@@ -75,6 +86,7 @@ class _MobileAdBannerState extends State<MobileAdBanner> {
 
   @override
   void dispose() {
+    TrackingConsent.adsReady.removeListener(_onAdsReady);
     _bannerAd?.dispose();
     super.dispose();
   }

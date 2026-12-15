@@ -14,6 +14,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_pump_check/features/onboarding_feature/screens/onboarding_screen.dart';
 import 'package:flutter_pump_check/services/apple_health_service.dart';
 import 'package:flutter_pump_check/services/auth/auth_service.dart';
+import 'package:flutter_pump_check/features/login_feature/widgets/account_actions.dart';
 import 'package:flutter_pump_check/services/onboarding_preferences.dart';
 import 'package:flutter_pump_check/services/workout_service.dart';
 import 'package:flutter_pump_check/features/dashboard_feature/widgets/dashboard_detail_page.dart';
@@ -3263,7 +3264,8 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Future<void> _signInFromSettings() async {
     try {
-      await AuthService().signInWithGoogle();
+      final signedIn = await showSignInOptions(context);
+      if (!signedIn) return;
       await OnboardingPreferences.syncToCurrentUser();
       await _syncLocalSettingsToCurrentUser();
       if (!mounted) return;
@@ -3295,13 +3297,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _logout() async {
+    final providerLabel = AuthService.providerLabel(_user);
     try {
-      final googleSignIn = GoogleSignIn();
-      if (await googleSignIn.isSignedIn()) {
-        await googleSignIn.disconnect();
-        await googleSignIn.signOut();
-      }
-      await FirebaseAuth.instance.signOut();
+      await AuthService().signOut();
     } catch (e) {
       _showSnack('Sign out failed: $e');
       return;
@@ -3309,6 +3307,81 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     if (!mounted) return;
     setState(() {});
-    _showSnack('Signed out of Google.');
+    _showSnack('Signed out of $providerLabel.');
+  }
+
+  /// Settings → "Account" (signed in). Shows who is signed in, plus
+  /// Sign out and Delete account. Account deletion here satisfies
+  /// App Store guideline 5.1.1(v).
+  void _showAccountPage() {
+    final user = _user;
+    if (user == null) {
+      _signInFromSettings();
+      return;
+    }
+    final provider = AuthService.providerLabel(user);
+    final email = (user.email ?? '').isNotEmpty ? user.email! : 'Hidden email';
+
+    _pushDetailPage(
+      title: 'Account',
+      child: Builder(
+        builder: (pageContext) => ListView(
+          padding: EdgeInsets.all(context.dimensions.values.s24),
+          children: [
+            _infoBlock('Signed in with $provider', email),
+            _infoBlock(
+              'Sync',
+              'Your workouts, groups, friends and settings sync to this account.',
+            ),
+            SizedBox(height: context.dimensions.values.s24),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _cream,
+                side: BorderSide(color: _divider),
+                padding: EdgeInsets.symmetric(
+                  vertical: context.dimensions.values.s13,
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(pageContext).pop();
+                _logout();
+              },
+              child: Text('Sign out', style: TextStyle(fontSize: 16)),
+            ),
+            SizedBox(height: context.dimensions.values.s16),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.redAccent,
+                padding: EdgeInsets.symmetric(
+                  vertical: context.dimensions.values.s13,
+                ),
+              ),
+              onPressed: _deleteAccount,
+              child: Text(
+                'Delete account',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ),
+            SizedBox(height: context.dimensions.values.s6),
+            Text(
+              'Permanently deletes your account and all of your data. '
+              'This cannot be undone.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: _muted, fontSize: context.textSizes.s15),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Settings → "Delete account". Required by App Store guideline 5.1.1(v).
+  Future<void> _deleteAccount() async {
+    final deleted = await confirmAndDeleteAccount(context);
+    if (!deleted || !mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+      (_) => false,
+    );
   }
 }
