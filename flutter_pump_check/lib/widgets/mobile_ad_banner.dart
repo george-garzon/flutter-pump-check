@@ -21,12 +21,20 @@ class _MobileAdBannerState extends State<MobileAdBanner> {
   BannerAd? _bannerAd;
   var _loaded = false;
 
-  static String? get _testBannerAdUnitId {
+  /// Real AdMob banner unit (Burn Camp → "Bottom Banner").
+  static const _iosBannerAdUnitId = 'ca-app-pub-2329852453637170/6945606629';
+
+  /// Release builds use the real ad unit; debug/profile builds use Google's
+  /// test units so we never serve (or tap) real ads while developing.
+  static String? get _bannerAdUnitId {
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
+        // TODO: add a real Android ad unit when the Android AdMob app exists.
         return 'ca-app-pub-3940256099942544/6300978111';
       case TargetPlatform.iOS:
-        return 'ca-app-pub-3940256099942544/2934735716';
+        return kReleaseMode
+            ? _iosBannerAdUnitId
+            : 'ca-app-pub-3940256099942544/2934735716';
       case TargetPlatform.fuchsia:
       case TargetPlatform.linux:
       case TargetPlatform.macOS:
@@ -52,7 +60,7 @@ class _MobileAdBannerState extends State<MobileAdBanner> {
   }
 
   void _loadBanner() {
-    final adUnitId = _testBannerAdUnitId;
+    final adUnitId = _bannerAdUnitId;
     if (kIsWeb || adUnitId == null) return;
 
     final ad = BannerAd(
