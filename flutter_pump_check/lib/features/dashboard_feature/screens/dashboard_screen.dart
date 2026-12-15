@@ -27,7 +27,6 @@ import 'package:flutter_pump_check/theme/app_theme_mode.dart';
 import 'package:flutter_pump_check/theme/claude_palette.dart';
 import 'package:flutter_pump_check/utils/messages.dart' as preset_messages;
 import 'package:flutter_pump_check/widgets/ad_supported_app_shell.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
